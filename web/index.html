@@ -23,7 +23,20 @@
         <p class="eyebrow">Enviar a</p>
         <h1 id="host">esta PC</h1>
       </div>
+      <span class="version">Versión 1.2</span>
     </header>
+
+    <section class="inbox" id="inbox" hidden>
+      <div class="transfers-head">
+        <h2>De la PC</h2>
+        <span id="inboxCount"></span>
+      </div>
+      <div class="grid" id="photoGrid" hidden></div>
+      <button class="btn save-all" id="saveAll" type="button" hidden></button>
+      <ul class="list" id="inboxList"></ul>
+      <p class="keep" id="photoHint">Toca una foto para verla en grande y mantenla presionada → <b>Guardar en Fotos</b></p>
+      <p class="keep" id="atajoHint"></p>
+    </section>
 
     <label class="drop" for="file">
       <input id="file" type="file" multiple aria-label="Elegir archivos">
@@ -45,6 +58,7 @@
 
     <footer class="foot">
       <p>Se guardan en <code id="dest">~/Downloads/AirDrop</code></p>
+      <p class="pc-hint">Para mandar de la PC a aquí: clic derecho → Scripts → <b>Enviar al iPhone o iPad</b></p>
       <button class="link" id="howto" type="button">Enviar desde el menú Compartir</button>
     </footer>
   </main>
@@ -71,8 +85,81 @@
         <li>Add <b>Repeat with Each</b>: it should repeat over <b>Shortcut Input</b>.</li>
         <li>Inside the loop, add <b>Get Contents of URL</b> and paste the URL above (if it filled in <b>Repeat Item</b> as the URL, delete it).</li>
         <li>Tap <b>Show More</b>: change <b>GET</b> to <b>POST</b>, set <b>Request Body</b> to <b>Form</b>, then <b>Add new field</b> → <b>File</b> with key <code>file</code> and value <b>Repeat Item</b>.</li>
+        <li>Recommended, so the PC knows how many files are coming and notifies you once: above <b>Repeat with Each</b>, add <b>Count</b> (Items in <b>Shortcut Input</b>) and make sure Repeat still uses <b>Shortcut Input</b>. Then in <b>Get Contents of URL</b> → <b>Headers</b> → <b>Add new header</b>: key <code>X-Total</code>, value <b>Count</b>.</li>
         <li>Use it: <b>Share</b> → scroll down → <b>Send to PC</b>.</li>
       </ol>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="atajoSheet">
+    <div class="sheet-body">
+      <div class="grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Guardar sin preguntar</h2>
+        <button class="close" id="atajoClose" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p class="muted" id="atajoWhy">Desde una página, iOS siempre pregunta antes de descargar (y desde el ícono de la pantalla de inicio a veces no descarga). Con un Atajo, <b>↓</b> guarda el archivo solo, en la carpeta que elijas. Se crea una vez:</p>
+
+      <ol class="steps">
+        <li>Abre <b>Atajos</b> (Shortcuts), toca <b>+</b> y llámalo exactamente <b>Guardar de la PC</b>.</li>
+        <li>Agrega <b>Obtener contenido de URL</b> (Get Contents of URL). En la URL pon solo <b>Entrada del atajo</b> (Shortcut Input), sin espacios ni texto antes.</li>
+        <li>Agrega <b>Guardar archivo</b> (Save File). Si <b>Archivo</b> (File) sale apagado, está vacío: mantenlo presionado → <b>Seleccionar variable</b> (Select Variable) → <b>Contenido de URL</b> (Contents of URL). Desactiva <b>Preguntar dónde guardar</b> (Ask Where to Save) y elige la carpeta, por ejemplo <b>Descargas</b>.</li>
+        <li>Vuelve aquí y toca <b>Ya lo creé</b>.</li>
+      </ol>
+
+      <p class="muted small">La primera vez, iOS pregunta si el Atajo puede conectarse a <b id="atajoHost">esta PC</b>: elige <b>Permitir siempre</b>. Puede que también pregunte <b>¿Abrir en Atajos?</b>. Al terminar, vuelve con <b>◀</b> arriba a la izquierda. Si el Atajo dice que no recibió nada, en su <b>ⓘ</b> revisa que acepte texto y URLs como entrada.</p>
+
+      <div class="sheet-actions">
+        <button class="btn" id="atajoOn" type="button">Ya lo creé, usarlo</button>
+        <a class="btn ghost" id="atajoManual" target="_blank" rel="noopener" hidden>Abrirlo y guardarlo a mano</a>
+        <button class="btn ghost" id="atajoOff" type="button" hidden>Dejar de usar el Atajo</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="fotosSheet">
+    <div class="sheet-body">
+      <div class="grabber" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2>Guardar fotos y archivos fácil</h2>
+        <button class="close" id="fotosClose" type="button" aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <p class="muted">iOS solo deja que una página abra el menú <b>Compartir</b> (Guardar imagen, Guardar en Archivos) si la conexión es segura. Se configura una vez en cada iPhone o iPad:</p>
+
+      <div id="fotosSafari" hidden>
+        <p class="muted">Estás en el ícono de inicio. Copia este enlace, ábrelo en <b>Safari</b> y sigue ahí:</p>
+        <div class="copy"><div class="url" id="fotosUrl"></div><button type="button" id="fotosCopy">Copiar</button></div>
+      </div>
+
+      <ol class="steps">
+        <li><a class="link inline" href="ca.crt">Descargar el certificado</a> y elige <b>Permitir</b>.</li>
+        <li><b>Ajustes</b> → <b>Perfil descargado</b> (arriba) → <b>Instalar</b>.</li>
+        <li><b>Ajustes → General → Información → Ajustes de confianza de certificados</b> (hasta abajo): activa <b>AirDrop Web</b>.</li>
+        <li>Vuelve aquí y toca <b>Comprobar</b>. Se abre la versión segura.</li>
+        <li>Ahí: <b>Compartir → Agregar a pantalla de inicio</b>, y borra el ícono anterior.</li>
+      </ol>
+      <p class="muted small">El certificado solo sirve para esta PC: la clave que podría firmar otros se borró al crearlo. Para quitarlo: Ajustes → General → VPN y gestión de dispositivos.</p>
+      <p class="muted" id="fotosMsg" role="status"></p>
+      <button class="btn" id="fotosCheck" type="button">Comprobar</button>
+    </div>
+  </dialog>
+
+  <dialog class="viewer" id="viewer">
+    <div class="viewer-top">
+      <span id="viewerCount"></span>
+      <button class="close" id="viewerClose" type="button" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="slides" id="slides"></div>
+    <p class="viewer-hint" id="viewerHint">Mantén presionada la foto → <b>Guardar en Fotos</b></p>
+    <div class="viewer-actions">
+      <a class="btn" id="viewerSave">Guardar en Archivos</a>
+      <button class="btn ghost" id="viewerDel" type="button">Quitar</button>
     </div>
   </dialog>
 
